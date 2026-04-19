@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>六大陸・三大洋マスタークエスト</title>
+  
+  <!-- Tailwind CSS (デザイン用) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Lucide Icons (アイコン用) -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Tailwindのカスタム設定 -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          animation: {
+            'bounce-slow': 'bounce 2s infinite',
+            'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+            'spin-slow': 'spin 4s linear infinite',
+            'float': 'float 3s ease-in-out infinite',
+          },
+          keyframes: {
+            slideInFromBottom: {
+              '0%': { transform: 'translateY(1rem)', opacity: '0' },
+              '100%': { transform: 'translateY(0)', opacity: '1' },
+            },
+            zoomIn: {
+              '0%': { transform: 'scale(0.9)', opacity: '0' },
+              '100%': { transform: 'scale(1)', opacity: '1' },
+            },
+            float: {
+              '0%, 100%': { transform: 'translateY(0)' },
+              '50%': { transform: 'translateY(-10px)' },
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    .animate-in-slide-bottom {
+      animation: slideInFromBottom 0.3s ease-out forwards;
+    }
+    .animate-in-zoom {
+      animation: zoomIn 0.3s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="font-sans text-gray-800 antialiased bg-cyan-50">
+
+  <!-- ==========================================
+       1. スタート画面
+       ========================================== -->
+  <div id="start-screen" class="min-h-screen bg-gradient-to-br from-cyan-400 via-blue-400 to-emerald-400 flex flex-col items-center justify-center p-4">
+    <div class="bg-white/95 backdrop-blur-sm p-8 rounded-[2rem] shadow-2xl max-w-lg w-full text-center border-4 border-white transform transition-all hover:scale-[1.02]">
+      <div class="flex justify-center mb-6 relative">
+        <i data-lucide="waves" class="text-cyan-500 w-24 h-24 animate-float absolute -left-6 top-4 opacity-50"></i>
+        <i data-lucide="globe-2" class="text-emerald-500 w-32 h-32 animate-spin-slow relative z-10"></i>
+        <i data-lucide="map" class="text-lime-500 w-24 h-24 animate-float absolute -right-6 top-4 opacity-50" style="animation-delay: 1.5s"></i>
+      </div>
+      <h1 class="text-3xl md:text-4xl font-black text-blue-700 mb-2 tracking-tight leading-tight">
+        六大陸・三大洋<br>マスタークエスト！
+      </h1>
+      <h2 class="text-xl md:text-2xl font-bold text-emerald-500 mb-6">
+        〜世界地図の達人になろう〜
+      </h2>
+      <div class="text-lg font-medium text-gray-600 mb-8 bg-blue-50 rounded-xl p-5 border border-blue-100">
+        <p class="mb-3">地球にある大きな陸地と海、<br>ぜんぶ覚えているかな？</p>
+        <p class="text-blue-600 font-bold bg-white rounded-lg p-2 inline-block shadow-sm">
+          全24問から ランダムで10問 出題！
+        </p>
+      </div>
+      <button onclick="startGame()" class="group relative inline-flex items-center justify-center px-8 py-4 font-bold text-white bg-gradient-to-r from-emerald-400 to-teal-500 rounded-full shadow-lg hover:from-emerald-500 hover:to-teal-600 hover:shadow-emerald-500/50 transition-all duration-200 text-xl w-full">
+        <i data-lucide="play" class="w-6 h-6 mr-2 group-hover:animate-pulse"></i>
+        クエスト・スタート！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       2. プレイ画面
+       ========================================== -->
+  <div id="play-screen" class="hidden min-h-screen bg-gradient-to-b from-cyan-50 to-blue-100 flex-col items-center py-8 p-4">
+    
+    <!-- ヘッダー＆プログレスバー -->
+    <div class="w-full max-w-2xl flex justify-between items-center mb-6 bg-white/80 p-4 rounded-2xl shadow-sm border border-cyan-100">
+      <div class="flex items-center font-bold text-blue-700 text-lg">
+        <i data-lucide="compass" class="w-6 h-6 mr-2 text-emerald-500"></i>
+        第 <span id="current-q-num" class="mx-1 text-2xl">1</span> 問 / 10
+      </div>
+      <div class="flex items-center font-bold text-yellow-600 bg-yellow-100 px-4 py-2 rounded-full">
+        <i data-lucide="star" class="w-5 h-5 mr-1 fill-current"></i>
+        スコア: <span id="score-display" class="ml-1 text-xl">0</span>
+      </div>
+    </div>
+
+    <div class="w-full max-w-2xl h-4 bg-white rounded-full mb-6 overflow-hidden shadow-inner border border-gray-200">
+      <div id="progress-bar" class="h-full bg-gradient-to-r from-emerald-400 to-cyan-400 transition-all duration-500 ease-out" style="width: 0%;"></div>
+    </div>
+
+    <!-- 問題カード -->
+    <div class="bg-white w-full max-w-2xl rounded-[2rem] shadow-xl overflow-hidden border-b-8 border-cyan-200">
+      <div class="p-6 md:p-8 flex flex-col items-center">
+        
+        <!-- アイコン表示エリア -->
+        <div id="quiz-icon" class="mb-4 w-full flex justify-center">
+          <!-- JSで絵文字が入ります -->
+        </div>
+
+        <h2 id="question-text" class="text-xl md:text-2xl font-bold text-gray-800 mb-6 text-center leading-relaxed">
+          問題文がここに入ります
+        </h2>
+
+        <!-- ヒント機能 -->
+        <div id="hint-container" class="mb-6 w-full flex items-start gap-2 bg-amber-50 text-amber-800 p-4 rounded-xl text-sm md:text-base font-medium border border-amber-100">
+          <i data-lucide="lightbulb" class="w-5 h-5 flex-shrink-0 text-amber-500"></i>
+          <p>ヒント：<span id="hint-text"></span></p>
+        </div>
+
+        <!-- 選択肢グリッド -->
+        <div id="options-container" class="grid grid-cols-1 md:grid-cols-2 gap-4 w-full">
+          <!-- JSでボタンが生成されます -->
+        </div>
+      </div>
+
+      <!-- 解説と次へボタン（最初は非表示） -->
+      <div id="explanation-container" class="hidden bg-cyan-50 p-6 md:p-8 animate-in-slide-bottom border-t border-cyan-100">
+        <div id="judgement-label-container" class="flex flex-col items-center gap-3 mb-4">
+          <!-- JSで正解/不正解ラベルが入ります -->
+        </div>
+        <div class="text-center mb-6">
+          <p id="explanation-text" class="text-gray-700 font-bold text-lg leading-relaxed bg-white p-4 rounded-xl shadow-sm border border-cyan-100">
+            解説文がここに入ります
+          </p>
+        </div>
+        <button onclick="nextQuestion()" class="flex items-center justify-center w-full px-6 py-4 font-bold text-white bg-blue-500 rounded-2xl shadow-lg hover:bg-blue-600 transition-colors text-lg">
+          <span id="next-btn-text">次の問題へ</span>
+          <i data-lucide="chevron-right" class="w-6 h-6 ml-1"></i>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       3. 結果画面
+       ========================================== -->
+  <div id="result-screen" class="hidden min-h-screen bg-gradient-to-br from-cyan-400 via-blue-400 to-emerald-400 flex-col items-center justify-center p-4">
+    <div class="bg-white/95 backdrop-blur-sm p-8 rounded-[2rem] shadow-2xl max-w-lg w-full text-center border-4 border-white animate-in-zoom">
+      
+      <div class="flex justify-center mb-6 relative">
+        <div id="rank-icon-container">
+          <!-- JSでアイコンが入ります -->
+        </div>
+        <div id="perfect-stars" class="hidden">
+          <i data-lucide="star" class="absolute top-0 right-8 w-12 h-12 text-yellow-400 animate-bounce fill-current"></i>
+          <i data-lucide="star" class="absolute bottom-0 left-8 w-12 h-12 text-yellow-400 animate-bounce fill-current" style="animation-delay: 0.2s;"></i>
+        </div>
+      </div>
+
+      <h2 class="text-4xl font-black text-blue-800 mb-4">結果発表！</h2>
+      <div class="bg-cyan-50 rounded-2xl p-6 mb-6 inline-block w-full border border-cyan-200">
+        <p class="text-2xl font-bold text-gray-600 mb-2">10問中...</p>
+        <p class="text-6xl font-black text-emerald-500"><span id="result-score">0</span><span class="text-3xl text-gray-500 ml-1">問正解</span></p>
+      </div>
+      <p id="result-message" class="text-2xl font-bold text-blue-600 mb-6 px-4">
+        メッセージがここに入ります
+      </p>
+      <div class="text-gray-500 font-medium mb-8 bg-gray-50 p-3 rounded-lg">
+        世界地図を思い浮かべながら、<br>全問正解をめざそう！
+      </div>
+      <button onclick="startGame()" class="flex items-center justify-center w-full px-8 py-4 font-bold text-white bg-gradient-to-r from-emerald-400 to-teal-500 rounded-2xl shadow-lg hover:from-emerald-500 hover:to-teal-600 transition-colors text-xl">
+        <i data-lucide="refresh-cw" class="w-6 h-6 mr-2"></i>
+        もう一度挑戦する！
+      </button>
+    </div>
+  </div>
+
+  <!-- ==========================================
+       JavaScript ロジック
+       ========================================== -->
+  <script>
+    // --- 1. 六大陸・三大洋データ定義 (15問) ---
+    const quizData = [
+      {
+        q: "世界で一番面積が大きい大陸はどれかな？",
+        options: ["ユーラシア大陸", "アフリカ大陸", "北アメリカ大陸", "南極大陸"],
+        answer: "ユーラシア大陸",
+        hint: "日本もこの大陸の東側にあるよ。",
+        explanation: "大正解！ユーラシア大陸は世界で一番大きな大陸で、アジアとヨーロッパが含まれているよ。世界の大陸の約3分の1の面積があるんだ。"
+      },
+      {
+        q: "世界で一番面積が小さい大陸はどれかな？",
+        options: ["オーストラリア大陸", "南極大陸", "南アメリカ大陸", "ヨーロッパ大陸"],
+        answer: "オーストラリア大陸",
+        hint: "南半球にあるよ。",
+        explanation: "正解！オーストラリア大陸は世界で一番小さな大陸で、一つの国（オーストラリア）だけで大陸になっているんだ。"
+      },
+      {
+        q: "世界で一番大きい海（大洋）はどれかな？",
+        options: ["太平洋", "大西洋", "インド洋", "北極海"],
+        answer: "太平洋",
+        hint: "日本のすぐ東側にある海だよ。",
+        explanation: "その通り！太平洋は世界で一番大きな海で、なんと地球の表面の約3分の1をおおっているんだ！"
+      },
+      {
+        q: "アルファベットの「S」のような形をしていて、ヨーロッパとアメリカの間にある海は？",
+        options: ["大西洋", "太平洋", "インド洋", "地中海"],
+        answer: "大西洋",
+        hint: "コロンブスがアメリカ大陸を見つけるために渡った海だよ。",
+        explanation: "バッチリ！大西洋は2番目に大きな海で、ヨーロッパやアフリカと、南北アメリカ大陸の間にあるよ。"
+      },
+      {
+        q: "インドの南側に広がり、アフリカとオーストラリアの間にある海は？",
+        options: ["インド洋", "太平洋", "大西洋", "北極海"],
+        answer: "インド洋",
+        hint: "名前に「インド」が入っているよ。",
+        explanation: "正解！インド洋は3番目に大きな海で、あたたかい海域が多いのが特徴だよ。"
+      },
+      {
+        q: "一年中、厚い氷でおおわれている大陸はどれかな？",
+        options: ["南極大陸", "ユーラシア大陸", "北アメリカ大陸", "オーストラリア大陸"],
+        answer: "南極大陸",
+        hint: "ペンギンがたくさん住んでいるところだよ。",
+        explanation: "お見事！南極大陸は分厚い氷におおわれていて、どこの国の領土（持ち物）でもない特別な大陸だよ。"
+      },
+      {
+        q: "地球の表面は、海と陸でどんな割合（わりあい）になっているかな？",
+        options: ["海が約７割、陸が約３割", "海が約５割、陸が約５割", "海が約３割、陸が約７割", "海が約９割、陸が約１割"],
+        answer: "海が約７割、陸が約３割",
+        hint: "地球は「水の惑星（わくせい）」と呼ばれるくらい水が多いよ。",
+        explanation: "大正解！地球の表面は、海が約71％、陸が約29％だよ。だから宇宙から見ると青く見えるんだね。"
+      },
+      {
+        q: "世界で２番目に大きい大陸で、世界最大の「サハラ砂漠」があるのはどこ？",
+        options: ["アフリカ大陸", "南アメリカ大陸", "北アメリカ大陸", "ユーラシア大陸"],
+        answer: "アフリカ大陸",
+        hint: "赤道が大陸のほぼ真ん中を通っているよ。",
+        explanation: "正解！アフリカ大陸には、野生動物がたくさん住んでいるサバンナや、世界最大のサハラ砂漠があるよ。"
+      },
+      {
+        q: "コアラやカンガルーなど、珍しい動物がたくさんいる大陸は？",
+        options: ["オーストラリア大陸", "アフリカ大陸", "南アメリカ大陸", "南極大陸"],
+        answer: "オーストラリア大陸",
+        hint: "一番小さな大陸だよ。",
+        explanation: "その通り！オーストラリア大陸は他の大陸からずっと昔に離れたので、独自の動物が進化してきたんだ。"
+      },
+      {
+        q: "アマゾン川というとても大きな川が流れ、ブラジルなどの国がある大陸は？",
+        options: ["南アメリカ大陸", "北アメリカ大陸", "アフリカ大陸", "ユーラシア大陸"],
+        answer: "南アメリカ大陸",
+        hint: "アメリカ大陸の南側だよ。",
+        explanation: "正解！南アメリカ大陸には、世界で一番面積の広い熱帯雨林（ジャングル）が広がっているよ。"
+      },
+      {
+        q: "アメリカ合衆国やカナダがある大陸はどれかな？",
+        options: ["北アメリカ大陸", "南アメリカ大陸", "ユーラシア大陸", "オーストラリア大陸"],
+        answer: "北アメリカ大陸",
+        hint: "日本から見て、太平洋の東側（向こう側）にあるよ。",
+        explanation: "バッチリ！北アメリカ大陸は、世界で3番目に大きな大陸だよ。"
+      },
+      {
+        q: "日本の東側に広がっている、世界で一番大きな海は？",
+        options: ["太平洋", "日本海", "大西洋", "インド洋"],
+        answer: "太平洋",
+        hint: "ハワイもこの海の中にあるよ。",
+        explanation: "大正解！日本はユーラシア大陸の東の端にあり、東側には広大な太平洋が広がっているんだ。"
+      },
+      {
+        q: "ユーラシア大陸の中で、日本がある地域は「〇〇〇」と呼ばれます。何かな？",
+        options: ["アジア", "ヨーロッパ", "中東", "オセアニア"],
+        answer: "アジア",
+        hint: "日本は「東〇〇〇」と呼ばれることもあるよ。",
+        explanation: "その通り！ユーラシア大陸はとても広いので、東側を「アジア」、西側を「ヨーロッパ」と分けて呼ぶことが多いよ。"
+      },
+      {
+        q: "オリンピックのマーク（五輪）の５つの輪は、何を表しているかな？",
+        options: ["世界の五つの大陸", "世界の五つの大洋", "五つの大きな国", "五つのスポーツ"],
+        answer: "世界の五つの大陸",
+        hint: "世界中の人々が集まる大会だから…",
+        explanation: "正解！五輪マークは、ヨーロッパ、南北アメリカ、アフリカ、アジア、オセアニアの５つの地域（大陸）の団結を表しているよ。"
+      },
+      {
+        q: "地図を見たとき、大西洋の「東側」にある大陸はどれかな？",
+        options: ["アフリカ大陸", "北アメリカ大陸", "南アメリカ大陸", "南極大陸"],
+        answer: "アフリカ大陸",
+        hint: "ヨーロッパと同じ側にある大陸だよ。",
+        explanation: "お見事！大西洋を真ん中にすると、西側に南北アメリカ大陸、東側にヨーロッパとアフリカ大陸があるよ。"
+      },
+      {
+        q: "地図の赤いピンが立っている大陸はどれかな？",
+        options: ["ユーラシア大陸", "アフリカ大陸", "北アメリカ大陸", "南極大陸"],
+        answer: "ユーラシア大陸",
+        hint: "日本もこの大陸の端にあるよ。",
+        explanation: "正解！ユーラシア大陸は世界で一番大きな大陸だよ。",
+        mapPin: { top: "30%", left: "68%" }
+      },
+      {
+        q: "地図の赤いピンが立っている大陸はどれかな？",
+        options: ["アフリカ大陸", "南アメリカ大陸", "オーストラリア大陸", "ユーラシア大陸"],
+        answer: "アフリカ大陸",
+        hint: "赤道が真ん中を通っている大陸だよ。",
+        explanation: "正解！アフリカ大陸にはサハラ砂漠などがあるよ。",
+        mapPin: { top: "50%", left: "53%" }
+      },
+      {
+        q: "地図の赤いピンが立っている大陸はどれかな？",
+        options: ["北アメリカ大陸", "南アメリカ大陸", "ヨーロッパ大陸", "ユーラシア大陸"],
+        answer: "北アメリカ大陸",
+        hint: "アメリカ合衆国やカナダがある大陸だよ。",
+        explanation: "正解！北アメリカ大陸は西半球の北側にあるよ。",
+        mapPin: { top: "25%", left: "20%" }
+      },
+      {
+        q: "地図の赤いピンが立っている大陸はどれかな？",
+        options: ["南アメリカ大陸", "アフリカ大陸", "オーストラリア大陸", "南極大陸"],
+        answer: "南アメリカ大陸",
+        hint: "アマゾン川が流れている大陸だよ。",
+        explanation: "正解！南アメリカ大陸には熱帯のジャングルが広がっているよ。",
+        mapPin: { top: "65%", left: "30%" }
+      },
+      {
+        q: "地図の赤いピンが立っている大陸はどれかな？",
+        options: ["オーストラリア大陸", "アフリカ大陸", "ユーラシア大陸", "南極大陸"],
+        answer: "オーストラリア大陸",
+        hint: "コアラやカンガルーがいる大陸だよ。",
+        explanation: "正解！オーストラリア大陸は世界で一番小さな大陸だよ。",
+        mapPin: { top: "75%", left: "82%" }
+      },
+      {
+        q: "地図の赤いピンが立っている大陸はどれかな？",
+        options: ["南極大陸", "北アメリカ大陸", "ユーラシア大陸", "アフリカ大陸"],
+        answer: "南極大陸",
+        hint: "地球の一番南にある大陸だよ。",
+        explanation: "正解！南極大陸は分厚い氷におおわれているんだ。",
+        mapPin: { top: "90%", left: "50%" }
+      },
+      {
+        q: "地図の赤いピンが立っている海（大洋）はどれかな？",
+        options: ["太平洋", "大西洋", "インド洋", "北極海"],
+        answer: "太平洋",
+        hint: "日本の東側にある、世界で一番大きな海だよ。",
+        explanation: "正解！太平洋は地球の表面の約3分の1をおおっている一番大きな海だよ。",
+        mapPin: { top: "50%", left: "88%" }
+      },
+      {
+        q: "地図の赤いピンが立っている海（大洋）はどれかな？",
+        options: ["大西洋", "太平洋", "インド洋", "地中海"],
+        answer: "大西洋",
+        hint: "アメリカとヨーロッパの間にある海だよ。",
+        explanation: "正解！大西洋はアルファベットの「S」のような形をしている2番目に大きな海だよ。",
+        mapPin: { top: "45%", left: "40%" }
+      },
+      {
+        q: "地図の赤いピンが立っている海（大洋）はどれかな？",
+        options: ["インド洋", "太平洋", "大西洋", "北極海"],
+        answer: "インド洋",
+        hint: "アフリカ、アジア、オーストラリアに囲まれた海だよ。",
+        explanation: "正解！インド洋は3番目に大きな海で、あたたかい海域が多いよ。",
+        mapPin: { top: "65%", left: "65%" }
+      }
+    ];
+
+    // --- 2. 状態変数 ---
+    let sessionQuestions = [];
+    let currentQIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+
+    // --- 音響設定 (Web Audio API) ---
+    let audioCtx = null;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function playCorrectSound() {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc1 = audioCtx.createOscillator();
+      const gain1 = audioCtx.createGain();
+      osc1.type = 'sine';
+      osc1.frequency.setValueAtTime(880, t); // 高い音（ピン）
+      gain1.gain.setValueAtTime(0.3, t);
+      gain1.gain.exponentialRampToValueAtTime(0.01, t + 0.3);
+      osc1.connect(gain1);
+      gain1.connect(audioCtx.destination);
+      osc1.start(t);
+      osc1.stop(t + 0.3);
+
+      setTimeout(() => {
+        if (!audioCtx) return;
+        const t2 = audioCtx.currentTime;
+        const osc2 = audioCtx.createOscillator();
+        const gain2 = audioCtx.createGain();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(700, t2); // 少し低い音（ポーン）
+        gain2.gain.setValueAtTime(0.3, t2);
+        gain2.gain.exponentialRampToValueAtTime(0.01, t2 + 0.5);
+        osc2.connect(gain2);
+        gain2.connect(audioCtx.destination);
+        osc2.start(t2);
+        osc2.stop(t2 + 0.5);
+      }, 150);
+    }
+
+    function playWrongSound() {
+      if (!audioCtx) return;
+      const t = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(150, t); // 低いブー音
+      gain.gain.setValueAtTime(0.2, t);
+      gain.gain.exponentialRampToValueAtTime(0.01, t + 0.4);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t);
+      osc.stop(t + 0.4);
+    }
+
+    // --- 3. アプリケーションロジック ---
+
+    // アイコンの初期化
+    lucide.createIcons();
+
+    // 画面の切り替え
+    function showScreen(screenId) {
+      const screens = ['start-screen', 'play-screen', 'result-screen'];
+      screens.forEach(id => {
+        const el = document.getElementById(id);
+        if (id === screenId) {
+          el.classList.remove('hidden');
+          el.classList.add('flex');
+        } else {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }
+      });
+      lucide.createIcons();
+    }
+
+    // 問題の生成（全データから10問選び、選択肢をシャッフル）
+    function generateQuizSession() {
+      const shuffledData = [...quizData].sort(() => Math.random() - 0.5);
+      const selectedTargets = shuffledData.slice(0, 10);
+
+      return selectedTargets.map(q => {
+        // 選択肢と正解情報をセットにしてシャッフル
+        const optionsWithInfo = q.options.map(opt => ({
+          text: opt,
+          isCorrect: opt === q.answer
+        }));
+        
+        return {
+          ...q,
+          shuffledOptions: optionsWithInfo.sort(() => Math.random() - 0.5)
+        };
+      });
+    }
+
+    // ゲーム開始
+    function startGame() {
+      initAudio(); // 音を鳴らす準備
+      sessionQuestions = generateQuizSession();
+      currentQIndex = 0;
+      score = 0;
+      isAnswered = false;
+      
+      showScreen('play-screen');
+      renderQuestion();
+    }
+
+    // 問題文から、表示する絵文字を決める
+    function getIconHtml(questionText) {
+      if (questionText.includes('海') || questionText.includes('洋') || questionText.includes('川')) {
+        return `<div class="text-7xl md:text-8xl animate-float">🌊</div>`;
+      } else if (questionText.includes('氷') || questionText.includes('南極')) {
+        return `<div class="text-7xl md:text-8xl animate-float">🧊</div>`;
+      } else if (questionText.includes('動物') || questionText.includes('コアラ')) {
+        return `<div class="text-7xl md:text-8xl animate-float">🦘</div>`;
+      } else if (questionText.includes('サハラ砂漠')) {
+        return `<div class="text-7xl md:text-8xl animate-float">🐪</div>`;
+      } else if (questionText.includes('割合')) {
+        return `<div class="text-7xl md:text-8xl animate-spin-slow">🌍</div>`;
+      } else {
+        return `<div class="text-7xl md:text-8xl animate-float">🗺️</div>`;
+      }
+    }
+
+    // 問題の描画
+    function renderQuestion() {
+      isAnswered = false;
+      const q = sessionQuestions[currentQIndex];
+      
+      // UIの更新
+      document.getElementById('current-q-num').textContent = currentQIndex + 1;
+      document.getElementById('score-display').textContent = score;
+      document.getElementById('progress-bar').style.width = `${((currentQIndex) / sessionQuestions.length) * 100}%`;
+      
+      // アイコンと問題文、ヒントの設定
+      if (q.mapPin) {
+        document.getElementById('quiz-icon').innerHTML = `
+          <div class="relative w-full max-w-md aspect-[2/1] mx-auto bg-blue-50/50 rounded-xl overflow-hidden border-2 border-blue-200 shadow-inner mb-2">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/e/ec/World_map_blank_without_borders.svg" class="w-full h-full object-fill opacity-60" alt="世界地図">
+            <i data-lucide="map-pin" class="absolute text-rose-500 w-10 h-10 -translate-x-1/2 -translate-y-full animate-bounce filter drop-shadow-md" style="top: ${q.mapPin.top}; left: ${q.mapPin.left};"></i>
+          </div>
+        `;
+      } else {
+        document.getElementById('quiz-icon').innerHTML = getIconHtml(q.q);
+      }
+      document.getElementById('question-text').textContent = q.q;
+      
+      const hintContainer = document.getElementById('hint-container');
+      if (q.hint) {
+        hintContainer.classList.remove('hidden');
+        document.getElementById('hint-text').textContent = q.hint;
+      } else {
+        hintContainer.classList.add('hidden');
+      }
+
+      // 解説エリアの非表示
+      document.getElementById('explanation-container').classList.add('hidden');
+
+      // 選択肢の描画
+      const container = document.getElementById('options-container');
+      container.innerHTML = '';
+      
+      q.shuffledOptions.forEach((opt, index) => {
+        const btn = document.createElement('button');
+        btn.className = "relative w-full text-center p-4 rounded-2xl transition-all duration-200 text-lg md:text-xl font-bold bg-white text-blue-700 border-4 border-cyan-100 hover:border-cyan-400 hover:bg-cyan-50 hover:-translate-y-1 shadow-sm hover:shadow-md";
+        btn.innerHTML = `<span>${opt.text}</span>`;
+        btn.onclick = () => handleAnswer(index);
+        container.appendChild(btn);
+      });
+
+      // 少し遅れてプログレスバーを伸ばすアニメーション
+      setTimeout(() => {
+        document.getElementById('progress-bar').style.width = `${((currentQIndex + 1) / sessionQuestions.length) * 100}%`;
+      }, 50);
+
+      lucide.createIcons();
+    }
+
+    // 回答時の処理
+    function handleAnswer(selectedIndex) {
+      if (isAnswered) return;
+      isAnswered = true;
+      
+      const q = sessionQuestions[currentQIndex];
+      const isCorrect = q.shuffledOptions[selectedIndex].isCorrect;
+      
+      if (isCorrect) {
+        playCorrectSound(); // 正解音
+        score++;
+        document.getElementById('score-display').textContent = score;
+      } else {
+        playWrongSound(); // 不正解音
+      }
+
+      // ヒントを隠す
+      document.getElementById('hint-container').classList.add('hidden');
+
+      // 選択肢の見た目更新
+      const container = document.getElementById('options-container');
+      const buttons = container.querySelectorAll('button');
+      
+      buttons.forEach((btn, index) => {
+        btn.disabled = true;
+        const opt = q.shuffledOptions[index];
+        
+        // ベースのクラスをリセット
+        btn.className = "relative w-full text-center p-4 rounded-2xl transition-all duration-200 text-lg md:text-xl font-bold border-4 ";
+        
+        if (opt.isCorrect) {
+          // 正解のボタン
+          btn.className += "bg-emerald-100 border-emerald-500 text-emerald-800 scale-[1.03] shadow-lg z-10";
+          btn.innerHTML += `<i data-lucide="check-circle" class="absolute right-4 top-1/2 transform -translate-y-1/2 w-8 h-8 text-emerald-600"></i>`;
+        } else if (index === selectedIndex) {
+          // 選んだ間違いのボタン
+          btn.className += "bg-rose-50 border-rose-300 text-rose-500 opacity-80";
+          btn.innerHTML += `<i data-lucide="x-circle" class="absolute right-4 top-1/2 transform -translate-y-1/2 w-8 h-8 text-rose-400"></i>`;
+        } else {
+          // 選ばなかった間違いのボタン
+          btn.className += "bg-gray-50 border-gray-200 text-gray-400 opacity-60";
+        }
+      });
+
+      // 解説の表示
+      const expContainer = document.getElementById('explanation-container');
+      expContainer.classList.remove('hidden');
+      document.getElementById('explanation-text').textContent = q.explanation;
+      
+      const judgementContainer = document.getElementById('judgement-label-container');
+      if (isCorrect) {
+        judgementContainer.innerHTML = `
+          <div class="bg-emerald-500 text-white px-6 py-2 rounded-full font-black text-xl flex items-center shadow-lg animate-bounce-slow">
+            <i data-lucide="party-popper" class="w-6 h-6 mr-2"></i>大正解！！
+          </div>`;
+      } else {
+        judgementContainer.innerHTML = `
+          <div class="bg-rose-500 text-white px-6 py-2 rounded-full font-bold text-lg flex items-center shadow-md">
+            ざんねん！おしい！
+          </div>`;
+      }
+
+      // 次へボタンのテキスト変更
+      const nextBtnText = (currentQIndex < sessionQuestions.length - 1) ? '次の問題へ' : '結果を見る';
+      document.getElementById('next-btn-text').textContent = nextBtnText;
+
+      lucide.createIcons();
+    }
+
+    // 次の問題へ
+    function nextQuestion() {
+      if (currentQIndex < sessionQuestions.length - 1) {
+        currentQIndex++;
+        renderQuestion();
+      } else {
+        renderResult();
+      }
+    }
+
+    // 結果画面の表示
+    function renderResult() {
+      showScreen('result-screen');
+      
+      document.getElementById('result-score').textContent = score;
+      
+      let rankMessage = "";
+      let iconName = "award";
+      let iconColorClass = "";
+      let iconSize = "w-32 h-32";
+      
+      if (score === 10) {
+        rankMessage = "パーフェクト！世界地図の達人だ！";
+        iconName = "crown";
+        iconColorClass = "text-yellow-300 drop-shadow-lg";
+        document.getElementById('perfect-stars').classList.remove('hidden');
+      } else if (score >= 8) {
+        rankMessage = "すごい！六大陸はバッチリだね！";
+        iconName = "medal";
+        iconColorClass = "text-yellow-200";
+        document.getElementById('perfect-stars').classList.add('hidden');
+      } else if (score >= 5) {
+        rankMessage = "よくがんばったね！どんどん覚えよう！";
+        iconName = "thumbs-up";
+        iconColorClass = "text-teal-200";
+        document.getElementById('perfect-stars').classList.add('hidden');
+      } else {
+        rankMessage = "ナイスチャレンジ！もう一度やってみよう！";
+        iconName = "map";
+        iconColorClass = "text-blue-300";
+        document.getElementById('perfect-stars').classList.add('hidden');
+      }
+      
+      document.getElementById('result-message').textContent = rankMessage;
+      
+      const rankIconContainer = document.getElementById('rank-icon-container');
+      rankIconContainer.innerHTML = `<i data-lucide="${iconName}" class="${iconSize} ${iconColorClass} animate-pulse-fast"></i>`;
+      
+      lucide.createIcons();
+    }
+  </script>
+</body>
+</html>
